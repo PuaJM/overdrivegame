@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Glow-Grid Vector Racer - Overdrive</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #020208;
+            font-family: 'Courier New', Courier, monospace;
+        }
+        #gameContainer {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        canvas {
+            display: block;
+            background: radial-gradient(circle at 50% 30%, #08081e 0%, #010105 80%);
+        }
+        .ui-panel {
+            position: absolute;
+            color: #00f2fe;
+            text-shadow: 0 0 10px rgba(0, 242, 254, 0.8);
+            pointer-events: none;
+            font-weight: bold;
+        }
+        #hud {
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-row-gap: 8px;
+            font-size: 15px;
+            letter-spacing: 1px;
+            z-index: 5;
+        }
+        .hud-value {
+            color: #fff;
+            text-shadow: 0 0 8px #fff;
+        }
+        #speedometer {
+            color: #ff007f;
+            text-shadow: 0 0 10px rgba(255, 0, 127, 0.8);
+            text-align: right;
+        }
+        #multiplierDisplay {
+            color: #ffb700;
+            text-shadow: 0 0 10px rgba(255, 183, 0, 0.8);
+            font-size: 14px;
+        }
+        #lifeDisplay {
+            letter-spacing: 3px;
+            font-size: 16px;
+        }
+        #systemAlert {
+            grid-column: span 2;
+            text-align: center;
+            font-size: 12px;
+            color: #00f2fe;
+            background: rgba(0, 242, 254, 0.05);
+            padding: 4px;
+            border-radius: 4px;
+            border: 1px solid rgba(0, 242, 254, 0.15);
+            animation: blink 1s infinite alternate;
+        }
+        .screen-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(3, 3, 14, 0.92);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            backdrop-filter: blur(10px);
+            transition: opacity 0.4s ease;
+            padding: 20px;
+        }
+        .hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        h1 {
+            color: #00f2fe;
+            font-size: 36px;
+            margin-bottom: 5px;
+            text-align: center;
+            text-shadow: 0 0 20px rgba(0, 242, 254, 0.9);
+            letter-spacing: 4px;
+        }
+        .subtitle {
+            color: #ff007f;
+            font-size: 13px;
+            margin-bottom: 25px;
+            letter-spacing: 5px;
+            text-shadow: 0 0 8px rgba(255, 0, 127, 0.6);
+        }
+        .rules-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(0, 242, 254, 0.2);
+            border-radius: 8px;
+            padding: 20px;
+            max-width: 340px;
+            width: 100%;
+            margin-bottom: 30px;
+        }
+        .rule-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+            color: #a0a0c0;
+            font-size: 12px;
+            text-align: left;
+        }
+        .rule-item:last-child { margin-bottom: 0; }
+        .rule-icon {
+            font-size: 20px;
+            margin-right: 15px;
+            min-width: 24px;
+            text-align: center;
+        }
+        .btn {
+            padding: 16px 45px;
+            font-size: 16px;
+            font-weight: bold;
+            color: #03030c;
+            background: linear-gradient(45deg, #00f2fe, #4facfe);
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            pointer-events: auto;
+            box-shadow: 0 0 25px rgba(0, 242, 254, 0.5);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: all 0.2s ease;
+        }
+        .btn:active {
+            transform: scale(0.95);
+            background: linear-gradient(45deg, #ff007f, #ff007f);
+            box-shadow: 0 0 20px #ff007f;
+        }
+        #gameOverTitle {
+            color: #ff007f;
+            text-shadow: 0 0 20px rgba(255, 0, 127, 0.9);
+        }
+        @keyframes blink {
+            0% { opacity: 0.4; }
+            100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="gameContainer">
+        <!-- HUD Layer -->
+        <div id="hud" class="ui-panel">
+            <div>SCORE: <span id="scoreVal" class="hud-value">0000</span></div>
+            <div id="speedometer">SPEED: <span id="speedVal" class="hud-value">0</span> T/H</div>
+            <div id="multiplierDisplay">DRIFT COMBO: <span id="multVal" class="hud-value">1.0</span>x</div>
+            <div style="text-align: right; color:#00f2fe">SECTOR: <span id="levelVal" class="hud-value" style="color:#00f2fe">1</span></div>
+            <div id="lifeDisplay">SHIELD: <span id="heartsVal" style="color:#ff007f; text-shadow: 0 0 8px #ff007f;">♥♥♥♥♥</span></div>
+            <div style="text-align: right; color:#00f2fe">GRID ENERGY: <span id="batteryVal" class="hud-value" style="color:#00f2fe">100%</span></div>
+            <div id="systemAlert">SYSTEM INITIALIZED // TARGET ACCELERATION MAX</div>
+        </div>
+
+        <!-- Start Screen -->
+        <div id="startScreen" class="screen-overlay">
+            <h1>GLOW-GRID</h1>
+            <div class="subtitle">VECTOR RACER: OVERDRIVE</div>
+            
+            <div class="rules-card">
+                <div class="rule-item">
+                    <span class="rule-icon" style="color:#00f2fe; text-shadow:0 0 8px #00f2fe;">◀ ▶</span>
+                    <span>Touch LEFT/RIGHT screen halves or use A/D keys to steer your ship.</span>
+                </div>
+                <div class="rule-item">
+                    <span class="rule-icon" style="color:#ff3333; text-shadow:0 0 8px #ff3333;">▲</span>
+                    <span>Avoid <b>RED FRACTION SPIKES</b>. Striking them costs 1 SHIELD CRATE.</span>
+                </div>
+                <div class="rule-item">
+                    <span class="rule-icon" style="color:#33ff33; text-shadow:0 0 8px #33ff33;">◆</span>
+                    <span>Collect <b>GREEN CELLS</b> to recover grid energy and score bonus points.</span>
+                </div>
+                <div class="rule-item">
+                    <span class="rule-icon" style="color:#ffb700; text-shadow:0 0 8px #ffb700;">||</span>
+                    <span>Ride dangerously close to track walls to rack up massive drift multipliers!</span>
+                </div>
+            </div>
+            
+            <button class="btn" onclick="startGame()">CONNECT LINK</button>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="gameOverScreen" class="screen-overlay hidden">
+            <h1 id="gameOverTitle">LINK TERMINATED</h1>
+            <div class="subtitle">SIMULATION CORRUPTED</div>
+            <p style="color:#a0a0c0; font-size:14px; margin-bottom:30px; text-align:center;">
+                Data stream severed at core node.<br>
+                Reached Sector: <span id="finalLevel" style="color:#00f2fe; font-weight:bold;">1</span><br>
+                Final Yield: <span id="finalScore" class="hud-value" style="font-size:24px; color:#ffb700;">0</span>
+            </p>
+            <button class="btn" onclick="startGame()">REBOOT TERMINAL</button>
+        </div>
+
+        <!-- Canvas Layer -->
+        <canvas id="gameCanvas"></canvas>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // DOM UI Elements
+        const startScreen = document.getElementById('startScreen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const scoreVal = document.getElementById('scoreVal');
+        const speedVal = document.getElementById('speedVal');
+        const multVal = document.getElementById('multVal');
+        const batteryVal = document.getElementById('batteryVal');
+        const levelVal = document.getElementById('levelVal');
+        const heartsVal = document.getElementById('heartsVal');
+        const finalScore = document.getElementById('finalScore');
+        const finalLevel = document.getElementById('finalLevel');
+        const systemAlert = document.getElementById('systemAlert');
+
+        // Game State Variables
+        let gameState = 'START';
+        let score = 0;
+        let speed = 5;
+        const maxSpeed = 38;
+        const acceleration = 0.004; 
+        let driftMultiplier = 1.0;
+        let battery = 100;
+        let lives = 5;
+        let currentLevel = 1;
+        let gameTick = 0;
+        
+        // Scaling configs
+        let scaleX = 1;
+        let scaleY = 1;
+        const virtualWidth = 360;  
+        const virtualHeight = 640; 
+
+        // Player configuration (Fighter Ship)
+        const player = {
+            x: virtualWidth / 2,
+            y: virtualHeight - 140,
+            width: 22,
+            height: 32,
+            steerSpeed: 6.0,
+            driftFactor: 0,
+        };
+
+        // Inputs
+        let isSteeringLeft = false;
+        let isSteeringRight = false;
+
+        // Entities Arrays
+        let trackSegments = [];
+        const segmentLength = 20; 
+        const visibleSegments = 38; 
+        let trackCurvePool = 0; 
+        let trackCurveTarget = 0;
+        
+        let items = []; 
+        let particles = [];
+        let gridLines = [];
+
+        function resizeCanvas() {
+            const windowWidth = window.innerWidth;
+            const windowHeight = window.innerHeight;
+            let w = windowWidth;
+            let h = windowHeight;
+            
+            if (w / h > virtualWidth / virtualHeight) {
+                w = h * (virtualWidth / virtualHeight);
+            } else {
+                h = w * (virtualHeight / virtualWidth);
+            }
+            
+            canvas.width = w;
+            canvas.height = h;
+            scaleX = w / virtualWidth;
+            scaleY = h / virtualHeight;
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // Native Touch Handlers
+        window.addEventListener('touchstart', (e) => {
+            if (gameState !== 'PLAYING') return;
+            e.preventDefault();
+            evaluateTouches(e.touches);
+        }, { passive: false });
+
+        window.addEventListener('touchmove', (e) => {
+            if (gameState !== 'PLAYING') return;
+            e.preventDefault();
+            evaluateTouches(e.touches);
+        }, { passive: false });
+
+        window.addEventListener('touchend', (e) => {
+            if (gameState !== 'PLAYING') return;
+            evaluateTouches(e.touches);
+        });
+
+        // Keyboard Handlers
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') isSteeringLeft = true;
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') isSteeringRight = true;
+        });
+        window.addEventListener('keyup', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') isSteeringLeft = false;
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') isSteeringRight = false;
+        });
+
+        function evaluateTouches(touches) {
+            isSteeringLeft = false;
+            isSteeringRight = false;
+            for (let i = 0; i < touches.length; i++) {
+                const touchX = touches[i].clientX;
+                const canvasLeft = canvas.getBoundingClientRect().left;
+                const relativeX = touchX - canvasLeft;
+                
+                if (relativeX < canvas.width / 2) {
+                    isSteeringLeft = true;
+                } else {
+                    isSteeringRight = true;
+                }
+            }
+        }
+
+        function updateHeartsUI() {
+            let heartStr = "";
+            for(let i=0; i<5; i++) {
+                heartStr += (i < lives) ? "♥" : "♡";
+            }
+            heartsVal.innerText = heartStr;
+        }
+
+        function initTrack() {
+            trackSegments = [];
+            trackCurvePool = 0;
+            trackCurveTarget = 0;
+            items = [];
+            for (let i = 0; i < visibleSegments; i++) {
+                trackSegments.push({
+                    x: virtualWidth / 2,
+                    y: virtualHeight - (i * segmentLength),
+                    width: 220 // Start very wide
+                });
+            }
+        }
+
+        function updateTrack() {
+            // Deplete battery over time
+            battery -= 0.05;
+            if (battery <= 0) {
+                battery = 0;
+                systemAlert.innerText = "CRITICAL ENERGY DEPLETION";
+                triggerGameOver();
+            }
+            batteryVal.innerText = Math.floor(battery) + "%";
+
+            // Level computation based on score
+            let newLevel = Math.floor(score / 400) + 1;
+            if(newLevel !== currentLevel) {
+                currentLevel = newLevel;
+                levelVal.innerText = currentLevel;
+                systemAlert.innerText = `NEW GRID SECTOR UNLOCKED: 0${currentLevel}`;
+            }
+
+            // Process forward tracking
+            for (let i = 0; i < trackSegments.length; i++) {
+                trackSegments[i].y += speed;
+            }
+            
+            if (trackSegments[0].y > virtualHeight + segmentLength) {
+                trackSegments.shift();
+                
+                score += Math.floor(1 * driftMultiplier);
+                scoreVal.innerText = String(score).padStart(4, '0');
+                
+                // Track curve generation gets more random/harsh depending on level
+                if (Math.random() < (0.15 + Math.min(0.2, currentLevel * 0.03))) {
+                    const maxTurn = Math.min(160, 80 + currentLevel * 12);
+                    trackCurveTarget = (Math.random() - 0.5) * maxTurn; 
+                }
+                
+                trackCurvePool += (trackCurveTarget - trackCurvePool) * 0.15;
+                
+                const lastSeg = trackSegments[trackSegments.length - 1];
+                let nextX = lastSeg.x + trackCurvePool * 0.08;
+                
+                // Keep the center point bound safely inside screen walls
+                nextX = Math.max(90, Math.min(virtualWidth - 90, nextX));
+                
+                // Difficulty Scaling: Track starts very wide (220px) and shrinks down as speed/level increase
+                const baseWidth = Math.max(75, 220 - (speed * 2.8) - (currentLevel * 5));
+
+                const newSegment = {
+                    x: nextX,
+                    y: lastSeg.y - segmentLength,
+                    width: baseWidth
+                };
+                trackSegments.push(newSegment);
+
+                // Obstacle Spawn Matrix scales directly up with the Level indices
+                const spawnChance = 0.16 + Math.min(0.14, currentLevel * 0.02);
+                if (Math.random() < spawnChance) {
+                    const isBattery = Math.random() < 0.32;
+                    const offsetPct = (Math.random() - 0.5) * 0.75; 
+                    items.push({
+                        x: newSegment.x + (newSegment.width * offsetPct),
+                        y: newSegment.y,
+                        type: isBattery ? 'battery' : 'obstacle',
+                        size: isBattery ? 9 : 13,
+                        pulseOffset: Math.random() * Math.PI * 2,
+                        active: true
+                    });
+                }
+            }
+        }
+
+        function spawnParticle(x, y, color, count = 1) {
+            for(let i=0; i<count; i++) {
+                particles.push({
+                    x: x, y: y,
+                    vx: (Math.random() - 0.5) * 6,
+                    vy: (Math.random() - 0.5) * 4 + (speed * 0.1),
+                    size: Math.random() * 3 + 1,
+                    alpha: 1,
+                    color: color
+                });
+            }
+        }
+
+        function initGridLines() {
+            gridLines = [];
+            for (let i = 0; i < 20; i++) {
+                gridLines.push({ y: (virtualHeight / 20) * i });
+            }
+        }
+
+        function updateEntities() {
+            gameTick++;
+
+            gridLines.forEach(line => {
+                line.y += speed * 0.4;
+                if (line.y > virtualHeight) line.y = 0;
+            });
+
+            // Handle items tracking matrixes
+            for (let i = items.length - 1; i >= 0; i--) {
+                const item = items[i];
+                item.y += speed;
+
+                // Collision bounding boxes check logic
+                if (item.active && Math.abs(item.y - player.y) < 22 && Math.abs(item.x - player.x) < 18) {
+                    item.active = false;
+                    if (item.type === 'battery') {
+                        battery = Math.min(100, battery + 20);
+                        score += 60;
+                        systemAlert.innerText = "ENERGY INJECTED // CORE RE-STABILIZED";
+                        spawnParticle(item.x, item.y, '#33ff33', 12);
+                    } else {
+                        lives--;
+                        updateHeartsUI();
+                        speed = Math.max(4, speed - 7);
+                        systemAlert.innerText = "SHIELD CRITICAL // HULL INTEGRITY DECREASED";
+                        spawnParticle(item.x, item.y, '#ff3333', 20);
+                        
+                        if (lives <= 0) {
+                            triggerGameOver();
+                        }
+                    }
+                }
+
+                if (item.y > virtualHeight + 50) {
+                    items.splice(i, 1);
+                }
+            }
+
+            // Handle particle decay loops
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx; p.y += p.vy;
+                p.alpha -= 0.03;
+                if (p.alpha <= 0) particles.splice(i, 1);
+            }
+        }
+
+        function checkCollision() {
+            let currentSegment = null;
+            for (let i = 0; i < trackSegments.length - 1; i++) {
+                if (player.y >= trackSegments[i+1].y && player.y <= trackSegments[i].y) {
+                    currentSegment = trackSegments[i];
+                    break;
+                }
+            }
+
+            if (currentSegment) {
+                const leftBoundary = currentSegment.x - currentSegment.width / 2;
+                const rightBoundary = currentSegment.x + currentSegment.width / 2;
+                
+                // Drift engine mechanics evaluation
+                const distanceToLeft = Math.abs(player.x - leftBoundary);
+                const distanceToRight = Math.abs(player.x - rightBoundary);
+                
+                if (distanceToLeft < 26 || distanceToRight < 26) {
+                    driftMultiplier = Math.min(5.0, driftMultiplier + 0.06);
+                    multVal.innerText = driftMultiplier.toFixed(1);
+                    systemAlert.innerText = "DRIFT FIELD COUPLING // BOOST MULTIPLIER ACTIVE";
+                    spawnParticle(player.x + (distanceToLeft < 26 ? -8 : 8), player.y + 12, '#ffb700');
+                } else {
+                    driftMultiplier = Math.max(1.0, driftMultiplier - 0.03);
+                    multVal.innerText = driftMultiplier.toFixed(1);
+                }
+
+                if (player.x - player.width / 2 < leftBoundary || player.x + player.width / 2 > rightBoundary) {
+                    lives--;
+                    updateHeartsUI();
+                    if(lives <= 0) {
+                        systemAlert.innerText = "WALL IMPLUSION // CONVERTOR SEVERED";
+                        triggerGameOver();
+                    } else {
+                        systemAlert.innerText = "WALL IMPACT // FORCE FIELD BOUNCE";
+                        spawnParticle(player.x, player.y, '#ff007f', 15);
+                        // Bounce player back towards track center
+                        player.x += (player.x < currentSegment.x) ? 25 : -25;
+                        speed = Math.max(3, speed - 5);
+                    }
+                }
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.save();
+            ctx.scale(scaleX, scaleY);
+
+            const horizonY = 160;
+            
+            // 1. Perspective background field mesh lines
+            gridLines.forEach(line => {
+                let ratio = (line.y - horizonY) / (virtualHeight - horizonY);
+                if (ratio < 0) return;
+                
+                ctx.strokeStyle = `rgba(0, 242, 254, ${0.01 + ratio * 0.08})`;
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(0, line.y);
+                ctx.lineTo(virtualWidth, line.y);
+                ctx.stroke();
+            });
+
+            // 2. Draw Highly Visible Track Outlines with dynamic neon glow
+            ctx.shadowBlur = 12;
+            ctx.lineWidth = 4;
+            
+            // Left Wall Rail
+            ctx.strokeStyle = '#00f2fe';
+            ctx.shadowColor = '#00f2fe';
+            ctx.beginPath();
+            for(let i = 0; i < trackSegments.length; i++) {
+                const seg = trackSegments[i];
+                const lx = seg.x - seg.width / 2;
+                if(i === 0) ctx.moveTo(lx, seg.y);
+                else ctx.lineTo(lx, seg.y);
+            }
+            ctx.stroke();
+
+            // Right Wall Rail
+            ctx.strokeStyle = '#ff007f';
+            ctx.shadowColor = '#ff007f';
+            ctx.beginPath();
+            for(let i = 0; i < trackSegments.length; i++) {
+                const seg = trackSegments[i];
+                const rx = seg.x + seg.width / 2;
+                if(i === 0) ctx.moveTo(rx, seg.y);
+                else ctx.lineTo(rx, seg.y);
+            }
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+
+            // 3. Render Simulated Animated Graphics for Entities
+            items.forEach(item => {
+                if (!item.active) return;
+                ctx.save();
+                ctx.translate(item.x, item.y);
+                
+                const pulse = Math.sin(gameTick * 0.1 + item.pulseOffset) * 2;
+
+                if (item.type === 'battery') {
+                    // Realistic Floating Matrix Fuel configuration
+                    ctx.shadowBlur = 10;
+                    ctx.shadowColor = '#33ff33';
+                    ctx.fillStyle = '#103a10';
+                    ctx.strokeStyle = '#33ff33';
+                    ctx.lineWidth = 2;
+                    
+                    ctx.rotate(gameTick * 0.04);
+                    ctx.beginPath();
+                    ctx.rect(-item.size/2 - pulse/2, -item.size/2 - pulse/2, item.size + pulse, item.size + pulse);
+                    ctx.fill();
+                    ctx.stroke();
+                    
+                    // Core power cell particle inner node
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(-2, -2, 4, 4);
+                } else {
+                    // Animated Spiked Hazard block structures
+                    ctx.shadowBlur = 12;
+                    ctx.shadowColor = '#ff3333';
+                    ctx.fillStyle = '#1a0404';
+                    ctx.strokeStyle = '#ff3333';
+                    ctx.lineWidth = 2;
+                    
+                    const dynamicSize = item.size + pulse * 0.5;
+                    ctx.beginPath();
+                    ctx.moveTo(0, -dynamicSize);
+                    ctx.lineTo(dynamicSize * 0.8, dynamicSize * 0.8);
+                    ctx.lineTo(0, dynamicSize * 0.3); // Inward indentation
+                    ctx.lineTo(-dynamicSize * 0.8, dynamicSize * 0.8);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                }
+                ctx.restore();
+                ctx.shadowBlur = 0;
+            });
+
+            // 4. Draw Particles Array Space Trace
+            particles.forEach(p => {
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = p.alpha;
+                ctx.fillRect(p.x, p.y, p.size, p.size);
+            });
+            ctx.globalAlpha = 1.0;
+
+            // 5. Draw Highly Detailed Spaceship Jet Vector Plane Object
+            ctx.save();
+            ctx.translate(player.x, player.y);
+            ctx.rotate(player.driftFactor * 0.14); 
+
+            // Jet Outer Hull Wing Geometries Configuration Maps
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = '#00f2fe';
+            ctx.strokeStyle = '#00f2fe';
+            ctx.lineWidth = 2.5;
+            ctx.fillStyle = '#03030f';
+            
+            // Draw Main Jet Wings
+            ctx.beginPath();
+            ctx.moveTo(0, -player.height / 2); // Nosecone
+            ctx.lineTo(player.width / 2, player.height / 4); // Right wingtip
+            ctx.lineTo(player.width / 3, player.height / 2); // Right engine bay
+            ctx.lineTo(0, player.height / 6); // Core body recess
+            ctx.lineTo(-player.width / 3, player.height / 2); // Left engine bay
+            ctx.lineTo(-player.width / 2, player.height / 4); // Left wingtip
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Cockpit Canopy lines
+            ctx.strokeStyle = '#ff007f';
+            ctx.fillStyle = 'rgba(255, 0, 127, 0.3)';
+            ctx.beginPath();
+            ctx.moveTo(0, -player.height / 4);
+            ctx.lineTo(4, 0);
+            ctx.lineTo(0, player.height / 8);
+            ctx.lineTo(-4, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Animated pulsating High velocity thruster drive plumes
+            ctx.shadowBlur = 0;
+            const thrusterPulse = Math.random() * 8 + 4;
+            ctx.fillStyle = isSteeringLeft || isSteeringRight ? '#ff007f' : '#ffb700';
+            ctx.fillRect(-4, player.height / 2 - 2, 3, thrusterPulse);
+            ctx.fillRect(1, player.height / 2 - 2, 3, thrusterPulse);
+
+            ctx.restore();
+            ctx.restore(); 
+        }
+
+        function gameLoop() {
+            if (gameState !== 'PLAYING') return;
+
+            // Exponential speed scaling with level cap factors
+            speed += (acceleration + (currentLevel * 0.0005));
+            const levelMaxSpeed = Math.min(maxSpeed, 22 + (currentLevel * 3));
+            if (speed > levelMaxSpeed) speed = levelMaxSpeed;
+            
+            speedVal.innerText = Math.floor(speed * 18);
+
+            // Flight steering physics handling
+            if (isSteeringLeft) {
+                player.x -= player.steerSpeed;
+                player.driftFactor = Math.max(-1.4, player.driftFactor - 0.22);
+                if(Math.random() < 0.4) spawnParticle(player.x + 10, player.y + 12, '#ff007f');
+            } else if (isSteeringRight) {
+                player.x += player.steerSpeed;
+                player.driftFactor = Math.min(1.4, player.driftFactor + 0.22);
+                if(Math.random() < 0.4) spawnParticle(player.x - 10, player.y + 12, '#00f2fe');
+            } else {
+                player.driftFactor *= 0.75; 
+            }
+
+            player.x = Math.max(5, Math.min(virtualWidth - 5, player.x));
+
+            updateTrack();
+            updateEntities();
+            checkCollision();
+            draw();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function startGame() {
+            startScreen.classList.add('hidden');
+            gameOverScreen.classList.add('hidden');
+            
+            score = 0;
+            speed = 6;
+            battery = 100;
+            lives = 5;
+            currentLevel = 1;
+            driftMultiplier = 1.0;
+            player.x = virtualWidth / 2;
+            player.driftFactor = 0;
+            isSteeringLeft = false;
+            isSteeringRight = false;
+            particles = [];
+            items = [];
+            
+            scoreVal.innerText = "0000";
+            multVal.innerText = "1.0";
+            levelVal.innerText = "1";
+            updateHeartsUI();
+            systemAlert.innerText = "LINK ESTABLISHED // GRID TERMINAL ONLINE";
+            
+            initTrack();
+            initGridLines();
+            
+            gameState = 'PLAYING';
+            requestAnimationFrame(gameLoop);
+        }
+
+        function triggerGameOver() {
+            gameState = 'GAMEOVER';
+            finalScore.innerText = score;
+            finalLevel.innerText = currentLevel;
+            gameOverScreen.classList.remove('hidden');
+            
+            // Mass fragmentation matrix blast wave effects
+            for(let i = 0; i < 75; i++) {
+                spawnParticle(player.x, player.y, '#ff007f', 1);
+                spawnParticle(player.x, player.y, '#00f2fe', 1);
+                spawnParticle(player.x, player.y, '#ffb700', 1);
+            }
+            draw();
+        }
+
+        // Initialize display frame state placeholders
+        initTrack();
+        initGridLines();
+        draw();
+    </script>
+</body>
+</html>
