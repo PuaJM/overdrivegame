@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Glow-Grid Vector Racer - Overdrive</title>
     <style>
         * {
@@ -16,20 +16,33 @@
             width: 100%;
             height: 100%;
             overflow: hidden;
-            background-color: #020208;
+            background-color: #010104;
             font-family: 'Courier New', Courier, monospace;
-        }
-        #gameContainer {
-            position: relative;
-            width: 100%;
-            height: 100%;
             display: flex;
             justify-content: center;
             align-items: center;
         }
-        canvas {
-            display: block;
+        #gameContainer {
+            position: relative;
+            width: 100vmin;
+            height: 100vh;
+            max-width: 100%;
+            max-height: 100%;
+            aspect-ratio: 9 / 16;
+            display: flex;
+            justify-content: center;
+            align-items: center;
             background: radial-gradient(circle at 50% 30%, #08081e 0%, #010105 80%);
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.8);
+            overflow: hidden;
+        }
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
         }
         .ui-panel {
             position: absolute;
@@ -39,15 +52,18 @@
             font-weight: bold;
         }
         #hud {
-            top: 20px;
-            left: 20px;
-            right: 20px;
+            top: 4%;
+            left: 5%;
+            right: 5%;
             display: grid;
             grid-template-columns: 1fr 1fr;
-            grid-row-gap: 8px;
-            font-size: 15px;
+            grid-row-gap: 6px;
+            font-size: 3.5cqi; /* Responsive fluid text sizing based on container width */
             letter-spacing: 1px;
             z-index: 5;
+        }
+        @media (min-width: 768px) {
+            #hud { font-size: 14px; }
         }
         .hud-value {
             color: #fff;
@@ -61,22 +77,34 @@
         #multiplierDisplay {
             color: #ffb700;
             text-shadow: 0 0 10px rgba(255, 183, 0, 0.8);
-            font-size: 14px;
+            font-size: 3.2cqi;
+        }
+        @media (min-width: 768px) {
+            #multiplierDisplay { font-size: 13px; }
         }
         #lifeDisplay {
-            letter-spacing: 3px;
-            font-size: 16px;
+            letter-spacing: 2px;
+            font-size: 3.8cqi;
+        }
+        @media (min-width: 768px) {
+            #lifeDisplay { font-size: 15px; }
         }
         #systemAlert {
             grid-column: span 2;
             text-align: center;
-            font-size: 12px;
+            font-size: 2.8cqi;
             color: #00f2fe;
             background: rgba(0, 242, 254, 0.05);
             padding: 4px;
             border-radius: 4px;
             border: 1px solid rgba(0, 242, 254, 0.15);
             animation: blink 1s infinite alternate;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        @media (min-width: 768px) {
+            #systemAlert { font-size: 11px; }
         }
         .screen-overlay {
             position: absolute;
@@ -84,15 +112,17 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background: rgba(3, 3, 14, 0.92);
+            background: rgba(3, 3, 14, 0.94);
             display: flex;
             flex-direction: column;
             justify-content: center;
             align-items: center;
             z-index: 10;
             backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
             transition: opacity 0.4s ease;
-            padding: 20px;
+            padding: 6%;
+            container-type: inline-size;
         }
         .hidden {
             opacity: 0;
@@ -100,7 +130,7 @@
         }
         h1 {
             color: #00f2fe;
-            font-size: 36px;
+            font-size: 9cqi;
             margin-bottom: 5px;
             text-align: center;
             text-shadow: 0 0 20px rgba(0, 242, 254, 0.9);
@@ -108,38 +138,40 @@
         }
         .subtitle {
             color: #ff007f;
-            font-size: 13px;
-            margin-bottom: 25px;
-            letter-spacing: 5px;
+            font-size: 3.2cqi;
+            margin-bottom: 6%;
+            letter-spacing: 4px;
             text-shadow: 0 0 8px rgba(255, 0, 127, 0.6);
+            text-align: center;
         }
         .rules-card {
             background: rgba(255, 255, 255, 0.03);
             border: 1px solid rgba(0, 242, 254, 0.2);
             border-radius: 8px;
-            padding: 20px;
-            max-width: 340px;
+            padding: 5%;
+            max-width: 100%;
             width: 100%;
-            margin-bottom: 30px;
+            margin-bottom: 8%;
         }
         .rule-item {
             display: flex;
             align-items: center;
-            margin-bottom: 12px;
+            margin-bottom: 4%;
             color: #a0a0c0;
-            font-size: 12px;
+            font-size: 3.1cqi;
             text-align: left;
+            line-height: 1.4;
         }
         .rule-item:last-child { margin-bottom: 0; }
         .rule-icon {
-            font-size: 20px;
-            margin-right: 15px;
-            min-width: 24px;
+            font-size: 4.5cqi;
+            margin-right: 12px;
+            min-width: 28px;
             text-align: center;
         }
         .btn {
-            padding: 16px 45px;
-            font-size: 16px;
+            padding: 4% 10%;
+            font-size: 4cqi;
             font-weight: bold;
             color: #03030c;
             background: linear-gradient(45deg, #00f2fe, #4facfe);
@@ -151,6 +183,14 @@
             text-transform: uppercase;
             letter-spacing: 2px;
             transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+        @media (min-width: 768px) {
+            h1 { font-size: 32px; }
+            .subtitle { font-size: 12px; }
+            .rule-item { font-size: 12px; }
+            .rule-icon { font-size: 16px; }
+            .btn { font-size: 14px; padding: 14px 40px; }
         }
         .btn:active {
             transform: scale(0.95);
@@ -170,13 +210,16 @@
 <body>
 
     <div id="gameContainer">
+        <!-- Canvas Layer -->
+        <canvas id="gameCanvas"></canvas>
+
         <!-- HUD Layer -->
         <div id="hud" class="ui-panel">
             <div>SCORE: <span id="scoreVal" class="hud-value">0000</span></div>
             <div id="speedometer">SPEED: <span id="speedVal" class="hud-value">0</span> T/H</div>
             <div id="multiplierDisplay">DRIFT COMBO: <span id="multVal" class="hud-value">1.0</span>x</div>
             <div style="text-align: right; color:#00f2fe">SECTOR: <span id="levelVal" class="hud-value" style="color:#00f2fe">1</span></div>
-            <div id="lifeDisplay">SHIELD: <span id="heartsVal" style="color:#ff007f; text-shadow: 0 0 8px #ff007f;">♥♥♥♥♥</span></div>
+            <div id="lifeDisplay">SHIELD: <span id="heartsVal" style="color:#ff007f; text-shadow: 0 0 8px #ff007f;">♥♥♥♥•</span></div>
             <div style="text-align: right; color:#00f2fe">GRID ENERGY: <span id="batteryVal" class="hud-value" style="color:#00f2fe">100%</span></div>
             <div id="systemAlert">SYSTEM INITIALIZED // TARGET ACCELERATION MAX</div>
         </div>
@@ -212,21 +255,19 @@
         <div id="gameOverScreen" class="screen-overlay hidden">
             <h1 id="gameOverTitle">LINK TERMINATED</h1>
             <div class="subtitle">SIMULATION CORRUPTED</div>
-            <p style="color:#a0a0c0; font-size:14px; margin-bottom:30px; text-align:center;">
+            <p style="color:#a0a0c0; font-size:4cqi; margin-bottom:6%; text-align:center; line-height: 1.5;">
                 Data stream severed at core node.<br>
                 Reached Sector: <span id="finalLevel" style="color:#00f2fe; font-weight:bold;">1</span><br>
-                Final Yield: <span id="finalScore" class="hud-value" style="font-size:24px; color:#ffb700;">0</span>
+                Final Yield: <span id="finalScore" class="hud-value" style="font-size:6cqi; color:#ffb700;">0</span>
             </p>
             <button class="btn" onclick="startGame()">REBOOT TERMINAL</button>
         </div>
-
-        <!-- Canvas Layer -->
-        <canvas id="gameCanvas"></canvas>
     </div>
 
     <script>
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
+        const container = document.getElementById('gameContainer');
         
         // DOM UI Elements
         const startScreen = document.getElementById('startScreen');
@@ -285,24 +326,19 @@
         let gridLines = [];
 
         function resizeCanvas() {
-            const windowWidth = window.innerWidth;
-            const windowHeight = window.innerHeight;
-            let w = windowWidth;
-            let h = windowHeight;
+            const rect = container.getBoundingClientRect();
+            // Set drawing buffer resolution matches container layout size precisely
+            canvas.width = rect.width;
+            canvas.height = rect.height;
             
-            if (w / h > virtualWidth / virtualHeight) {
-                w = h * (virtualWidth / virtualHeight);
-            } else {
-                h = w * (virtualHeight / virtualWidth);
-            }
-            
-            canvas.width = w;
-            canvas.height = h;
-            scaleX = w / virtualWidth;
-            scaleY = h / virtualHeight;
+            // Calculate scale transforms back down to virtual baseline metrics
+            scaleX = rect.width / virtualWidth;
+            scaleY = rect.height / virtualHeight;
         }
 
         window.addEventListener('resize', resizeCanvas);
+        // Call it immediately and also on orientation change safely
+        window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 200));
         resizeCanvas();
 
         // Native Touch Handlers
@@ -336,12 +372,13 @@
         function evaluateTouches(touches) {
             isSteeringLeft = false;
             isSteeringRight = false;
+            
+            const rect = canvas.getBoundingClientRect();
+            const midpoint = rect.left + (rect.width / 2);
+
             for (let i = 0; i < touches.length; i++) {
                 const touchX = touches[i].clientX;
-                const canvasLeft = canvas.getBoundingClientRect().left;
-                const relativeX = touchX - canvasLeft;
-                
-                if (relativeX < canvas.width / 2) {
+                if (touchX < midpoint) {
                     isSteeringLeft = true;
                 } else {
                     isSteeringRight = true;
@@ -764,7 +801,11 @@
             initGridLines();
             
             gameState = 'PLAYING';
-            requestAnimationFrame(gameLoop);
+            // Slight timeout avoids initial frame skip on slow mobile viewports
+            setTimeout(() => {
+                resizeCanvas();
+                requestAnimationFrame(gameLoop);
+            }, 50);
         }
 
         function triggerGameOver() {
@@ -785,7 +826,9 @@
         // Initialize display frame state placeholders
         initTrack();
         initGridLines();
+        resizeCanvas();
         draw();
     </script>
 </body>
 </html>
+
